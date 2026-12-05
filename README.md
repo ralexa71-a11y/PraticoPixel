@@ -1,33 +1,34 @@
 # PraticoPixel Transfer Studio
 
-App desktop per trasferire palette, luminosità e contrasto da una foto di riferimento a un’altra immagine. L’elaborazione CIELAB avviene sulla CPU, in locale. L’app funziona offline e non richiede account, GPU o modelli da scaricare. Il metodo interviene sui colori e sui toni, conservando la composizione e i dettagli della foto.
+Crea grafiche per carta transfer da una foto, da un testo o da entrambi. L’app è contenuta in **PraticoPixel.html** e si apre con un doppio clic in Chrome, Edge, Firefox o Safari aggiornati su Windows, macOS e Linux. Su Windows puoi anche usare **launch.bat**. Estrai lo ZIP prima di avviare l’app. Non servono un account, una connessione, Python o una GPU dedicata.
 
-## Windows 10 e 11 a 64 bit
+## Crea un transfer
 
-La build portatile è disponibile come artefatto delle esecuzioni riuscite del workflow **Windows** nella scheda **Actions** di GitHub. Scarica `PraticoPixel-Transfer-Studio-Windows`, estrai tutto lo ZIP e avvia `PraticoPixel Transfer Studio.exe` dalla cartella estratta. Conserva la cartella completa perché contiene anche le librerie necessarie all’avvio. L’eseguibile non richiede un’installazione di Python.
+1. **Carica una foto** di una persona o di un animale. Il riquadro propone un ritratto verticale. Trascinalo oppure usa **Zoom**, **Orizzontale** e **Verticale** per includere tutta la testa, le spalle o le orecchie e il petto. Per un animale che il rilevatore non classifica, imposta esplicitamente **Animale**. Le parti già fuori dalla foto non possono essere recuperate.
+2. **Faccia reale** mantiene la foto nel riquadro. **Faccia buffa** ingrandisce e deforma leggermente il volto, semplifica i colori e rimarca i contorni. **Aggiungi un gesto** disegna una mano che saluta per la persona o una zampa alzata per l’animale. L’illustrazione resta entro la grafica e l’inquadratura mantiene il ritratto a mezzo busto.
+3. Scrivi fino a **90 caratteri**. **Genera una frase** propone un testo dall’elenco locale che puoi modificare. Per una grafica solo testo, lascia vuota la foto o usa **Rimuovi**.
+4. Premi **GENERA** e **Esporta PNG**. Il file è largo 1800 px, con altezza variabile, metadati a 300 dpi e trasparenza intorno al ritratto e al testo. Lo sfondo della foto resta visibile dentro il ritratto.
+5. Se le istruzioni della tua carta richiedono un’immagine a specchio, attiva **Specchia per la stampa** prima di esportare. La larghezza complessiva a 300 dpi è 15,24 cm. Puoi regolare la scala nella finestra di stampa.
 
-### Avvio dal codice sorgente
+Il rilevamento frontale usa due classificatori locali, per volti umani e di gatto. Quando il riconoscimento non trova un volto, ad esempio in una foto di cane, offre un ritaglio stimato dalla composizione della foto. In caso di più soggetti, profilo, sfondo complesso o risultato impreciso, sposta manualmente il riquadro. I gesti sono illustrazioni incorporate e la frase è scelta localmente da un elenco. L’app non invia immagini o testi a servizi esterni.
 
-Installa Python 3.12 a 64 bit con Tcl/Tk, poi apri PowerShell nella cartella del repository.
+## Sorgenti e collaudo
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe studio.py
+- `src/` contiene interfaccia, rilevamento, ritaglio, composizione e esportazione.
+- `models/` contiene i classificatori Haar con licenza nei relativi file XML.
+- `fonts/` contiene Barlow Condensed ExtraBold con licenza SIL Open Font License.
+- `tests/offline.cjs` collauda la stessa interfaccia in Chromium con rete e GPU disattivate. Il test copre caricamento, ritaglio, modalità reale e buffa, testo, specchio ed esportazione PNG.
+
+Per ricostruire il file HTML dai sorgenti usa Python 3, senza pacchetti aggiuntivi.
+
+```sh
+python3 scripts/build.py
 ```
 
-Dopo l’installazione iniziale, puoi avviare l’app offline anche con un doppio clic su `launch.bat`. Per preparare un PC senza connessione, scarica prima le dipendenze su un PC Windows con la stessa versione e architettura di Python usando `py -3.12 -m pip download --only-binary=:all: -r requirements.txt -d wheels`. Trasferisci la cartella `wheels` con il repository e installa con `.\.venv\Scripts\python.exe -m pip install --no-index --find-links wheels -r requirements.txt`.
+Per ripetere il collaudo, installa Playwright in un ambiente Node.js di sviluppo, prepara Chromium e usa le foto indicate in [Provenienza delle foto di prova](tests/FOTO.md).
 
-## Uso
-
-1. Apri la **Foto di partenza** e il **Riferimento**. Puoi usare PNG, JPEG, WebP, BMP e TIFF fino a 25 megapixel per immagine.
-2. Regola **Intensità** guardando l’anteprima. A 0% l’app esporta i pixel della foto di partenza.
-3. Premi **Esporta PNG**. Il file mantiene le dimensioni in pixel e la trasparenza della foto di partenza.
-
-Per immagini animate o TIFF multipagina viene usato il primo fotogramma. L’anteprima è calcolata in risoluzione ridotta. Il risultato a piena risoluzione può variare leggermente.
-
-## Verifiche
-
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```sh
+node tests/offline.cjs PraticoPixel.html percorso/foto percorso/risultati
 ```
+
+Imposta `CHROMIUM` al percorso del browser se usi un Chromium già installato. Negli ambienti amministrati che impediscono gli URL `file:`, `PP_DOCUMENT_CONTENT=1` carica lo stesso documento da memoria a fini di collaudo.
